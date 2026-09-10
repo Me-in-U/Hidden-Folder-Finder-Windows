@@ -49,9 +49,18 @@ internal static class Program
             var screenshot = Path.Combine(Path.GetTempPath(), "HiddenFinder-ui-preview.png");
             using (var stream = File.Create(screenshot)) encoder.Save(stream);
             Console.WriteLine("PREVIEW: " + screenshot);
-            window.Width = 960; window.Height = 640; Pump(); window.UpdateLayout();
+            window.Width = 960; window.Height = window.MinHeight; Pump(); window.UpdateLayout();
             Check(Get<DataGrid>("ResultsGrid").ActualHeight > 100, "minimum window size retains usable result area");
             Check(Get<Button>("ExportButton").IsEnabled, "export available after scan");
+            File.WriteAllText(file + ":payload", "sample ADS");
+            Get<Button>("ScanButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            timeout = DateTime.UtcNow.AddSeconds(20);
+            while (!Get<Button>("ScanButton").IsEnabled && DateTime.UtcNow < timeout) { Pump(); Thread.Sleep(10); }
+            Check(Get<Button>("ScanButton").IsEnabled && Get<TextBlock>("TotalLabel").Text == "3" && Get<TextBlock>("FileLabel").Text == "1", "ADS counted separately from files");
+            Get<ComboBox>("KindBox").SelectedIndex = 3; Pump();
+            Check(Get<DataGrid>("ResultsGrid").Items.Count == 1 && ((FoundEntry)Get<DataGrid>("ResultsGrid").Items[0]).ExplorerPath == file, "ADS filter and explorer host path correct");
+            Get<ComboBox>("KindBox").SelectedIndex = 2; Pump();
+            Check(Get<DataGrid>("ResultsGrid").Items.Count == 1, "file-only filter excludes ADS");
         }
         finally
         {
